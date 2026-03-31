@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Filtro de Agentes de Saúde</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+
+    <style>
+        /* Reset e Variáveis Material Design */
+        :root {
+            --md-bg-color: #f8f9fa;
+            --md-card-bg: #ffffff;
+            --md-primary: #1a73e8;
+            --md-primary-hover: #1557b0;
+            --md-text-main: #202124;
+            --md-text-secondary: #5f6368;
+            --md-border: #dadce0;
+            --md-hover-bg: #f1f3f4;
+            --md-microarea-bg: #e8f0fe;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', sans-serif;
+        }
+        
+        body {
+            background-color: var(--md-bg-color);
+            padding: 24px 16px;
+            color: var(--md-text-main);
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        /* Tipografia */
+        h1 {
+            text-align: center;
+            font-size: 28px;
+            font-weight: 500;
+            margin-bottom: 32px;
+            color: var(--md-text-main);
+            letter-spacing: -0.5px;
+        }
+        
+        /* Barra de Pesquisa */
+        .search-container {
+            margin-bottom: 32px;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 16px;
+            color: var(--md-text-secondary);
+            pointer-events: none;
+        }
+        
+        #search {
+            width: 100%;
+            padding: 14px 20px 14px 48px;
+            border: 1px solid var(--md-border);
+            border-radius: 28px; /* Formato Pílula do Google */
+            font-size: 16px;
+            background-color: var(--md-card-bg);
+            transition: all 0.2s ease;
+            box-shadow: 0 1px 2px 0 rgba(60,64,67,0.1);
+        }
+        
+        #search:focus {
+            border-color: var(--md-primary);
+            outline: none;
+            box-shadow: 0 1px 3px 1px rgba(60,64,67,0.15), 0 0 0 1px var(--md-primary);
+        }
+        
+        /* Cards (Unidades de Saúde) */
+        .health-unit {
+            background-color: var(--md-card-bg);
+            border-radius: 12px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15);
+            overflow: hidden;
+        }
+        
+        .health-unit h2 {
+            font-size: 18px;
+            font-weight: 500;
+            color: var(--md-text-main);
+            padding: 16px 24px;
+            background-color: rgba(26, 115, 232, 0.04);
+            border-bottom: 1px solid var(--md-border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .health-unit h2::before {
+            content: 'local_hospital';
+            font-family: 'Material Icons Outlined';
+            color: var(--md-primary);
+        }
+        
+        /* Lista de Agentes */
+        .agent {
+            padding: 12px 24px;
+            border-bottom: 1px solid var(--md-border);
+            display: flex;
+            align-items: center;
+            transition: background-color 0.2s;
+        }
+
+        .health-unit .agent:last-child {
+            border-bottom: none;
+        }
+        
+        .agent:hover {
+            background-color: var(--md-hover-bg);
+        }
+        
+        .micro-area {
+            background-color: var(--md-microarea-bg);
+            color: var(--md-primary);
+            font-weight: 500;
+            font-size: 14px;
+            padding: 4px 10px;
+            border-radius: 16px;
+            margin-right: 16px;
+            min-width: 44px;
+            text-align: center;
+        }
+
+        .name {
+            flex-grow: 1;
+            font-size: 15px;
+            color: var(--md-text-main);
+        }
+        
+        /* Botão de Copiar */
+        .copy-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: var(--md-text-secondary);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:hover {
+            background-color: rgba(95, 99, 104, 0.1);
+            color: var(--md-text-main);
+        }
+
+        .copy-btn:active {
+            background-color: rgba(95, 99, 104, 0.2);
+        }
+
+        /* Estado Vazio */
+        .no-results {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--md-text-secondary);
+            background-color: var(--md-card-bg);
+            border-radius: 12px;
+            box-shadow: 0 1px 2px 0 rgba(60,64,67,0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .no-results .material-icons-outlined {
+            font-size: 48px;
+            color: var(--md-border);
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+
+        /* Snackbar / Toast (Feedback de cópia) */
+        #snackbar {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #323232;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 14px 24px;
+            position: fixed;
+            z-index: 1;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-size: 14px;
+            box-shadow: 0 3px 5px -1px rgba(0,0,0,.2), 0 6px 10px 0 rgba(0,0,0,.14), 0 1px 18px 0 rgba(0,0,0,.12);
+        }
+
+        #snackbar.show {
+            visibility: visible;
+            -webkit-animation: fadein 0.5s, fadeout 0.5s 2.5s;
+            animation: fadein 0.5s, fadeout 0.5s 2.5s;
+        }
+
+        @-webkit-keyframes fadein {
+            from {bottom: 0; opacity: 0;} 
+            to {bottom: 30px; opacity: 1;}
+        }
+
+        @keyframes fadein {
+            from {bottom: 0; opacity: 0;}
+            to {bottom: 30px; opacity: 1;}
+        }
+
+        @-webkit-keyframes fadeout {
+            from {bottom: 30px; opacity: 1;} 
+            to {bottom: 0; opacity: 0;}
+        }
+
+        @keyframes fadeout {
+            from {bottom: 30px; opacity: 1;}
+            to {bottom: 0; opacity: 0;}
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Filtro de Agentes de Saúde</h1>
+        
+        <div class="search-container">
+            <span class="material-icons-outlined search-icon">search</span>
+            <input type="text" id="search" placeholder="Pesquise por microárea ou nome do agente...">
+        </div>
+        
+        <div id="results">
+            <div class="health-unit" data-usf="USF BURITI SO">
+                <h2>USF BURITI SO</h2>
+                <div class="agent" data-microarea="05" data-name="CICERO NETO DOS PRAZERES">
+                    <span class="micro-area">05</span>
+                    <span class="name">CICERO NETO DOS PRAZERES</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="06" data-name="IRISMAR MENDES DA SILVA">
+                    <span class="micro-area">06</span>
+                    <span class="name">IRISMAR MENDES DA SILVA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="11" data-name="SILVESTRE ALVES BRAGA">
+                    <span class="micro-area">11</span>
+                    <span class="name">SILVESTRE ALVES BRAGA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="19" data-name="WANDERSON MAGALHAES CAMPELO SILVA">
+                    <span class="micro-area">19</span>
+                    <span class="name">WANDERSON MAGALHAES CAMPELO SILVA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+            </div>
+            
+            <div class="health-unit" data-usf="USF ANTONIO FERREIRA PACIFICO">
+                <h2>USF ANTONIO FERREIRA PACIFICO</h2>
+                <div class="agent" data-microarea="01" data-name="NAYRENE MARQUES DE LIRA">
+                    <span class="micro-area">01</span>
+                    <span class="name">NAYRENE MARQUES DE LIRA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="03" data-name="ANA PAULA DE FREITAS ARAUJO">
+                    <span class="micro-area">03</span>
+                    <span class="name">ANA PAULA DE FREITAS ARAUJO</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="07" data-name="EVALDINA PEREIRA DA SILVA">
+                    <span class="micro-area">07</span>
+                    <span class="name">EVALDINA PEREIRA DA SILVA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="10" data-name="ELZINETE LOPES DA SILVA">
+                    <span class="micro-area">10</span>
+                    <span class="name">ELZINETE LOPES DA SILVA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="12" data-name="IRANILDA CRUZ DE OLIVEIRA">
+                    <span class="micro-area">12</span>
+                    <span class="name">IRANILDA CRUZ DE OLIVEIRA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="23" data-name="MARIA MADALENA DA ROCHA ANDRADE">
+                    <span class="micro-area">23</span>
+                    <span class="name">MARIA MADALENA DA ROCHA ANDRADE</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="28" data-name="MARIA JOSE DO NASCIMENTO ANDRADE">
+                    <span class="micro-area">28</span>
+                    <span class="name">MARIA JOSE DO NASCIMENTO ANDRADE</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+            </div>
+            
+            <div class="health-unit" data-usf="USF CATARINA">
+                <h2>USF CATARINA</h2>
+                <div class="agent" data-microarea="04" data-name="LINDALVA MARQUES DE MOURA ANDRADE">
+                    <span class="micro-area">04</span>
+                    <span class="name">LINDALVA MARQUES DE MOURA ANDRADE</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="05" data-name="FRANCISCA DA SILVA CARVALHO">
+                    <span class="micro-area">05</span>
+                    <span class="name">FRANCISCA DA SILVA CARVALHO</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="20" data-name="CARLA CRISTINA DE FREITAS SILVA">
+                    <span class="micro-area">20</span>
+                    <span class="name">CARLA CRISTINA DE FREITAS SILVA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="24" data-name="FRANCISCA DA CRUZ LOPES">
+                    <span class="micro-area">24</span>
+                    <span class="name">FRANCISCA DA CRUZ LOPES</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="26" data-name="ANACELIA BEZERRA DE ALENCAR">
+                    <span class="micro-area">26</span>
+                    <span class="name">ANACELIA BEZERRA DE ALENCAR</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="29" data-name="MARIA PAULA DA ROCHA SOUSA">
+                    <span class="micro-area">29</span>
+                    <span class="name">MARIA PAULA DA ROCHA SOUSA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+            </div>
+            
+            <div class="health-unit" data-usf="USF CHICO ANTONIO">
+                <h2>USF CHICO ANTONIO</h2>
+                <div class="agent" data-microarea="03" data-name="JOSE VALDO">
+                    <span class="micro-area">03</span>
+                    <span class="name">JOSE VALDO</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="04" data-name="FRANCISCO JOSE PEREIRA VITORIO">
+                    <span class="micro-area">04</span>
+                    <span class="name">FRANCISCO JOSE PEREIRA VITORIO</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="05" data-name="JOAO PEREIRA EVANGELISTA FILHO">
+                    <span class="micro-area">05</span>
+                    <span class="name">JOAO PEREIRA EVANGELISTA FILHO</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="06" data-name="MARIA DO AMPARO NERES DA FONSECA ABREU">
+                    <span class="micro-area">06</span>
+                    <span class="name">MARIA DO AMPARO NERES DA FONSECA ABREU</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+            </div>
+            
+            <div class="health-unit" data-usf="USF CONSUELO SOARES IBIAPINA">
+                <h2>USF CONSUELO SOARES IBIAPINA</h2>
+                <div class="agent" data-microarea="01" data-name="MARIA DO DESTERRO RODRIGUES VIEIRA PASSOS">
+                    <span class="micro-area">01</span>
+                    <span class="name">MARIA DO DESTERRO RODRIGUES VIEIRA PASSOS</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="02" data-name="ELIENE FELIX DA SILVA">
+                    <span class="micro-area">02</span>
+                    <span class="name">ELIENE FELIX DA SILVA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="08" data-name="VALDELUCIA PEREIRA LIMA">
+                    <span class="micro-area">08</span>
+                    <span class="name">VALDELUCIA PEREIRA LIMA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="09" data-name="FRANCISCO DAS CHAGAS BRAGA">
+                    <span class="micro-area">09</span>
+                    <span class="name">FRANCISCO DAS CHAGAS BRAGA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="18" data-name="VERA LUCIA MARQUES RIBEIRO">
+                    <span class="micro-area">18</span>
+                    <span class="name">VERA LUCIA MARQUES RIBEIRO</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="25" data-name="MARIA ELENICE MARQUES TEIXEIRA">
+                    <span class="micro-area">25</span>
+                    <span class="name">MARIA ELENICE MARQUES TEIXEIRA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+            </div>
+            
+            <div class="health-unit" data-usf="USF MARTINHO VIEIRA GOMES">
+                <h2>USF MARTINHO VIEIRA GOMES</h2>
+                <div class="agent" data-microarea="02" data-name="GISELE ALVES DE OLIVEIRA">
+                    <span class="micro-area">02</span>
+                    <span class="name">GISELE ALVES DE OLIVEIRA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="15" data-name="NEUSIRENE DE SOUSA REIS PEREIRA">
+                    <span class="micro-area">15</span>
+                    <span class="name">NEUSIRENE DE SOUSA REIS PEREIRA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="16" data-name="VALDIR OLIVEIRA DOS SANTOS">
+                    <span class="micro-area">16</span>
+                    <span class="name">VALDIR OLIVEIRA DOS SANTOS</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="17" data-name="KEILA NONATO DE SOUSA">
+                    <span class="micro-area">17</span>
+                    <span class="name">KEILA NONATO DE SOUSA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+            </div>
+            
+            <div class="health-unit" data-usf="USF SAO NICOLAU">
+                <h2>USF SAO NICOLAU</h2>
+                <div class="agent" data-microarea="01" data-name="NEONILIO PINTO DA SILVA">
+                    <span class="micro-area">01</span>
+                    <span class="name">NEONILIO PINTO DA SILVA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="07" data-name="JOSE DA CRUZ DE ALMEIDA">
+                    <span class="micro-area">07</span>
+                    <span class="name">JOSE DA CRUZ DE ALMEIDA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="08" data-name="JOANA BEZERRA DA SILVA">
+                    <span class="micro-area">08</span>
+                    <span class="name">JOANA BEZERRA DA SILVA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="13" data-name="FELIX PEREIRA DE VASCONCELOS">
+                    <span class="micro-area">13</span>
+                    <span class="name">FELIX PEREIRA DE VASCONCELOS</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="14" data-name="NEONILIO PINTO DA SILVA">
+                    <span class="micro-area">14</span>
+                    <span class="name">NEONILIO PINTO DA SILVA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+                <div class="agent" data-microarea="21" data-name="VILMA ROZA DE MOURA">
+                    <span class="micro-area">21</span>
+                    <span class="name">VILMA ROZA DE MOURA</span>
+                    <button class="copy-btn" title="Copiar nome"><span class="material-icons-outlined">content_copy</span></button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="no-results" class="no-results hidden">
+            <span class="material-icons-outlined">search_off</span>
+            <p>Nenhum agente encontrado com o termo pesquisado.</p>
+        </div>
+    </div>
+
+    <div id="snackbar">Nome copiado para a área de transferência!</div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('search');
+            const healthUnits = document.querySelectorAll('.health-unit');
+            const noResults = document.getElementById('no-results');
+            const copyButtons = document.querySelectorAll('.copy-btn');
+            const snackbar = document.getElementById('snackbar');
+            
+            // Lógica de Filtro
+            searchInput.addEventListener('input', function() {
+                const searchTerm = this.value.trim().toLowerCase();
+                let hasVisibleResults = false;
+                
+                if (searchTerm === '') {
+                    healthUnits.forEach(unit => {
+                        unit.classList.remove('hidden');
+                        const unitAgents = unit.querySelectorAll('.agent');
+                        unitAgents.forEach(agent => agent.classList.remove('hidden'));
+                    });
+                    noResults.classList.add('hidden');
+                    return;
+                }
+                
+                healthUnits.forEach(unit => {
+                    let unitHasVisibleAgents = false;
+                    const unitAgents = unit.querySelectorAll('.agent');
+                    
+                    unitAgents.forEach(agent => {
+                        const microArea = agent.getAttribute('data-microarea');
+                        const name = agent.getAttribute('data-name').toLowerCase();
+                        
+                        if (microArea.includes(searchTerm) || name.includes(searchTerm)) {
+                            agent.classList.remove('hidden');
+                            unitHasVisibleAgents = true;
+                            hasVisibleResults = true;
+                        } else {
+                            agent.classList.add('hidden');
+                        }
+                    });
+                    
+                    if (unitHasVisibleAgents) {
+                        unit.classList.remove('hidden');
+                    } else {
+                        unit.classList.add('hidden');
+                    }
+                });
+                
+                if (hasVisibleResults) {
+                    noResults.classList.add('hidden');
+                } else {
+                    noResults.classList.remove('hidden');
+                }
+            });
+
+            // Lógica do botão de Copiar
+            copyButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    // Busca o elemento pai (.agent) e extrai o nome pelo atributo data-name
+                    const agentDiv = this.closest('.agent');
+                    const nameToCopy = agentDiv.getAttribute('data-name');
+                    
+                    // API de Clipboard moderna
+                    navigator.clipboard.writeText(nameToCopy).then(() => {
+                        showToast();
+                    }).catch(err => {
+                        console.error('Falha ao copiar texto: ', err);
+                    });
+                });
+            });
+
+            // Função para exibir o Toast/Snackbar
+            function showToast() {
+                snackbar.className = "show";
+                setTimeout(function(){ 
+                    snackbar.className = snackbar.className.replace("show", ""); 
+                }, 3000); // Fica visível por 3 segundos
+            }
+            
+            searchInput.focus();
+        });
+    </script>
+</body>
+</html>
